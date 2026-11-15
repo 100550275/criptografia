@@ -19,14 +19,14 @@ def registro():
 
     usuario = input("Introduce el usuario: ")
     if len(usuario) == 0 or ' ' in usuario:
-        return -1 
+        return False
 
     try:
         with open(PATH, "r", encoding="utf-8") as f:
             usuarios = json.load(f)
         if usuario in usuarios:
             print("Usuario ya existente")
-            return -1
+            return False
     except FileNotFoundError:
         usuarios = {}
     
@@ -49,7 +49,7 @@ def registro():
 
     if not lower or not upper or not number or not special_char or len(password) < 8:
         print("Error, la contraseña debe tener al menos 8 caracteres, un digito, un caracter especial, una letra mayuscula y una minuscula")
-        return -1
+        return False
     
     salt = get_random_bytes(32)
     password_hash = PBKDF2(password, salt, dkLen=32, count=600000, hmac_hash_module=SHA256)
@@ -64,27 +64,32 @@ def registro():
     print("Usuario registrado con exito")
     return True
 
-def autenticacion(self, f):
+def autenticacion():
     try:
-        usuarios = json.load(f)
+        with open(PATH, "r", encoding="utf-8") as f:
+            usuarios = json.load(f)
         usuario = input("Introduce el usuario: ")
         password = getpass.getpass(prompt=f'Contraseña para {usuario}: ')
+
+        if usuario not in usuarios:
+            print("Usuario o contrasena incorrectos")
+            return False
 
         salt_guardado = bytes.fromhex(usuarios[usuario]["salt"])
         hash_guardado = bytes.fromhex(usuarios[usuario]["password_hash"])
 
-        hash_calculado = PBKDF2(password, salt_guardado, 32, 600000, SHA256)
+        hash_calculado = PBKDF2(password, salt_guardado, dkLen=32, count=600000, hmac_hash_module=SHA256)
 
         if hmac.compare_digest(hash_guardado, hash_calculado):
             print("Usuario y contrasena correctos")
-            return True
+            return True, usuario
         else:
             print("Usuario o contrasena incorrectos")
-            return -1
+            return False
 
     except FileNotFoundError:
         print("No hay usuarios registrados")
-        return -1
+        return False
 
 
 
