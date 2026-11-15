@@ -6,13 +6,16 @@ import string
 import json
 from Crypto.Hash import SHA256
 import os
+import hmac
 
 # CONSTANTES
 PATH = "./usuarios.json"
 
 
 def registro():
-    # Funcion para el registro de usuarios. Comprueba que el usuario no este ya registrado, requisitos para la contrasena y guarda en usuarios.json el usuario con su salt y password hasheada
+
+    ''' Funcion para el registro de usuarios. Comprueba que el usuario no este ya registrado, 
+    requisitos para la contrasena y guarda en usuarios.json el usuario con su salt y password hasheada'''
 
     usuario = input("Introduce el usuario: ")
     if len(usuario) == 0 or ' ' in usuario:
@@ -61,9 +64,39 @@ def registro():
     print("Usuario registrado con exito")
     return True
 
+def autenticacion(self, f):
+    try:
+        usuarios = json.load(f)
+        usuario = input("Introduce el usuario: ")
+        password = getpass.getpass(prompt=f'Contraseña para {usuario}: ')
+
+        salt_guardado = bytes.fromhex(usuarios[usuario]["salt"])
+        hash_guardado = bytes.fromhex(usuarios[usuario]["password_hash"])
+
+        hash_calculado = PBKDF2(password, salt_guardado, 32, 600000, SHA256)
+
+        if hmac.compare_digest(hash_guardado, hash_calculado):
+            print("Usuario y contrasena correctos")
+            return True
+        else:
+            print("Usuario o contrasena incorrectos")
+            return -1
+
+    except FileNotFoundError:
+        print("No hay usuarios registrados")
+        return -1
+
+
 
 def main():
-    registro()
+    print("1. Registro")
+    print("2. Autenticacion")
+    operacion = input("Bienvenido, elige una opcion: ")
+    
+    if operacion == '1':
+        registro()
+    elif operacion == '2':
+        autenticacion()
 
 if __name__ == "__main__":
     main()
