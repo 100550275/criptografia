@@ -108,7 +108,21 @@ def firmar_datos(clave_privada_pem, passphrase, datos_bytes):
     h = SHA256.new(datos_bytes)
     signer = DSS.new(clave_privada, 'fips-186-3')
     firma = signer.sign(h)
+    print("Firma generada correctamente (ECDSA P-256, 256 bits)")
     return firma.hex()
+
+def verificar_firma(publica_pem, datos_bytes, firma_hex):
+    clave_publica = ECC.import_key(publica_pem)
+    h = SHA256.new(datos_bytes)
+    verifier = DSS.new(clave_publica, 'fips-186-3')
+    try:
+        verifier.verify(h, bytes.fromhex(firma_hex))
+        print("Verificacion realizada correctamente (ECDSA P-256, 256 bits)")
+        return True
+    
+    except ValueError:
+        return False
+
 
 def main():
     print("1. Registro")
