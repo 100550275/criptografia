@@ -7,11 +7,14 @@ import json
 from Crypto.Hash import SHA256
 import os
 import hmac
+from Crypto.PublicKey import ECC
+from Crypto.Signature import DSS
+
 
 # CONSTANTES
 PATH = "./usuarios.json"
 
-
+# PARTE 1: Registro y autenticación de usuarios
 def registro():
 
     ''' Funcion para el registro de usuarios. Comprueba que el usuario no este ya registrado, 
@@ -92,6 +95,12 @@ def autenticacion():
         return False
 
 
+# PARTE 4: Generación/verificación de firma digital
+def generar_claves_firma(passphrase):
+    key = ECC.generate(curve='P-256')
+    privada_pem = key.export_key(format='PEM', passphrase=passphrase, protection='PBKDF2WithHMAC-SHA512AndAES256-CBC')
+    publica_pem = key.public_key().export_key(format='PEM')
+    return privada_pem, publica_pem
 
 def main():
     print("1. Registro")
