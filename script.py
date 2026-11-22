@@ -96,11 +96,19 @@ def autenticacion():
 
 
 # PARTE 4: Generación/verificación de firma digital
+
 def generar_claves_firma(passphrase):
     key = ECC.generate(curve='P-256')
     privada_pem = key.export_key(format='PEM', passphrase=passphrase, protection='PBKDF2WithHMAC-SHA512AndAES256-CBC')
     publica_pem = key.public_key().export_key(format='PEM')
     return privada_pem, publica_pem
+
+def firmar_datos(clave_privada_pem, passphrase, datos_bytes):
+    clave_privada = ECC.import_key(clave_privada_pem, passphrase=passphrase)
+    h = SHA256.new(datos_bytes)
+    signer = DSS.new(clave_privada, 'fips-186-3')
+    firma = signer.sign(h)
+    return firma.hex()
 
 def main():
     print("1. Registro")
