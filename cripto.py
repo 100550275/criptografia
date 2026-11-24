@@ -2,7 +2,8 @@ from Crypto.Cipher import AES
 from Crypto.Random import get_random_bytes
 from Crypto.Protocol.KDF import PBKDF2
 from Crypto.Hash import SHA256
-
+from Crypto.PublicKey import ECC
+from Crypto.Signature import DSS
 
 def derivar_clave(password, salt):
     # Primero se pasa la contraseña a bytes, sacamos bytes aleatorios con salt, definimos la longitud de salida
@@ -18,10 +19,39 @@ def cifrar(clave, texto):
 def descifrar(clave, d):
     cipher = AES.new(clave, AES.MODE_GCM, nonce=bytes.fromhex(d["nonce"])) #crea el aes con la clave y el nonce utilizado al cifrar
     # Si algo se ha modificado, lanza ValueError("MAC check failed")
-    return cipher.decrypt_and_verify(bytes.fromhex(d["ct"]), bytes.fromhex(d["tag"])).decode("utf-8") # descifra y comprueba que no hubo modificaciones
+    try:
+        return cipher.decrypt_and_verify(bytes.fromhex(d["ct"]), bytes.fromhex(d["tag"])).decode("utf-8") # descifra y comprueba que no hubo modificaciones
+    except ValueError:
+        return None
 
 
+# PARTE 4: Generación/verificación de firma digital
 
+def generar_claves_firma(passphrase):
+    key = ECC.generate(curve='P-256')
+    privada_pem = key.export_key(format='PEM', passphrase=passphrase, protection='PBKDF2WithHMAC-SHA512AndAES256-CBC')
+    publica_pem = key.public_key().export_key(format='PEM')
+    return privada_pem, publica_pem
+
+def firmar_datos(clave_privada_pem, passphrase, datos_bytes):
+    clave_privada = ECC.import_key(clave_privada_pem, passphrase=passphrase)
+    h = SHA256.new(datos_bytes)
+    signer = DSS.new(clave_privada, 'fips-186-3')
+    firma = signer.sign(h)
+    print("Firma generada correctamente (ECDSA P-256, 256 bits)")
+    return firma.hex()
+
+def verificar_firma(publica_pem, datos_bytes, firma_hex):
+    clave_publica = ECC.import_key(publica_pem)
+    h = SHA256.new(datos_bytes)
+    verifier = DSS.new(clave_publica, 'fips-186-3')
+    try:
+        verifier.verify(h, bytes.fromhex(firma_hex))
+        print("Verificacion realizada correctamente (ECDSA P-256, 256 bits)")
+        return True
+    
+    except ValueError:
+        return False
 
 
 

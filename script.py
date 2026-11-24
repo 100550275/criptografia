@@ -7,9 +7,7 @@ import json
 from Crypto.Hash import SHA256
 import os
 import hmac
-from Crypto.PublicKey import ECC
-from Crypto.Signature import DSS
-
+from cripto import generar_claves_firma, firmar_datos, verificar_firma, derivar_clave, cifrar, descifrar
 
 # CONSTANTES
 PATH = "./usuarios.json"
@@ -55,14 +53,23 @@ def registro():
         return False
     
     salt = get_random_bytes(32)
+    salt_boveda = get_random_bytes(32)
+    privada_pem, publica_pem = generar_claves_firma(password)
+
     password_hash = PBKDF2(password, salt, dkLen=32, count=600000, hmac_hash_module=SHA256)
     usuarios[usuario] = {
         "salt": salt.hex(),
-        "password_hash": password_hash.hex()
+        "password_hash": password_hash.hex(),
+        "salt_boveda": salt_boveda.hex(),
+        "privada_pem": privada_pem,
+        "publica_pem": publica_pem
+
     } 
 
     with open(PATH, "w", encoding="utf-8") as f:
         json.dump(usuarios, f, indent=4)
+
+    os.chmod(PATH, 0o600)
 
     print("Usuario registrado con exito")
     return True
@@ -76,7 +83,7 @@ def autenticacion():
 
         if usuario not in usuarios:
             print("Usuario o contrasena incorrectos")
-            return False
+            return False, None, None, None
 
         salt_guardado = bytes.fromhex(usuarios[usuario]["salt"])
         hash_guardado = bytes.fromhex(usuarios[usuario]["password_hash"])
@@ -85,43 +92,18 @@ def autenticacion():
 
         if hmac.compare_digest(hash_guardado, hash_calculado):
             print("Usuario y contrasena correctos")
-            return True, usuario
+            salt_boveda = bytes.fromhex(usuarios[usuario]["salt_boveda"])
+            clave_boveda = derivar_clave(password, salt_boveda)
+            return True, usuario, password, clave_boveda
         else:
             print("Usuario o contrasena incorrectos")
-            return False
+            return False, None, None, None
 
     except FileNotFoundError:
         print("No hay usuarios registrados")
-        return False
+        return False, None, None, None
 
 
-# PARTE 4: Generación/verificación de firma digital
-
-def generar_claves_firma(passphrase):
-    key = ECC.generate(curve='P-256')
-    privada_pem = key.export_key(format='PEM', passphrase=passphrase, protection='PBKDF2WithHMAC-SHA512AndAES256-CBC')
-    publica_pem = key.public_key().export_key(format='PEM')
-    return privada_pem, publica_pem
-
-def firmar_datos(clave_privada_pem, passphrase, datos_bytes):
-    clave_privada = ECC.import_key(clave_privada_pem, passphrase=passphrase)
-    h = SHA256.new(datos_bytes)
-    signer = DSS.new(clave_privada, 'fips-186-3')
-    firma = signer.sign(h)
-    print("Firma generada correctamente (ECDSA P-256, 256 bits)")
-    return firma.hex()
-
-def verificar_firma(publica_pem, datos_bytes, firma_hex):
-    clave_publica = ECC.import_key(publica_pem)
-    h = SHA256.new(datos_bytes)
-    verifier = DSS.new(clave_publica, 'fips-186-3')
-    try:
-        verifier.verify(h, bytes.fromhex(firma_hex))
-        print("Verificacion realizada correctamente (ECDSA P-256, 256 bits)")
-        return True
-    
-    except ValueError:
-        return False
 
 
 def main():
