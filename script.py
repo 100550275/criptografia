@@ -83,7 +83,7 @@ def autenticacion():
 
         if usuario not in usuarios:
             print("Usuario o contrasena incorrectos")
-            return False, None, None, None
+            return False, None, None, None, None, None
 
         salt_guardado = bytes.fromhex(usuarios[usuario]["salt"])
         hash_guardado = bytes.fromhex(usuarios[usuario]["password_hash"])
@@ -97,11 +97,73 @@ def autenticacion():
             return True, usuario, password, clave_boveda, usuarios[usuario]["privada_pem"], usuarios[usuario]["publica_pem"]
         else:
             print("Usuario o contrasena incorrectos")
-            return False, None, None, None
+            return False, None, None, None, None, None
 
     except FileNotFoundError:
         print("No hay usuarios registrados")
-        return False, None, None, None
+        return False, None, None, None, None, None
+
+
+#lee los usuarios y lo devuelve, necesaria para las siguientes funciones
+def cargar_usuarios():
+    with open(PATH, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+#escribe los usuarios en el json, tambien en las siguientes
+def guardar_usuarios(usuarios):
+    with open(PATH, "w", encoding="utf-8") as f:
+        json.dump(usuarios, f, indent=4)
+
+#realiza todos los pasos para guardar una nueva credencial
+def guardar_credencial(usuario, password,clave_boveda, privada_pem):
+    servicio= input("Plataforma (ej. Netflix): ").strip()
+    if len(servicio)== 0:
+        print("servicio no puede estar vacío")
+
+    usuario_servicio= input(f"Usuario en {servicio}: ")
+    password_servicio = getpass.getpass(prompt=f"Contraseña en {servicio}: ")
+
+    texto = json.dumps({"usuario": usuario_servicio, "password": password_servicio})
+    d = cifrar(clave_boveda, texto) #cifra la credencial
+    print(f"[AES-256-GCM] credencial cifrada | nonce={d['nonce']} | tag (128 bits)={d['tag']}")
+
+    datos = (servicio + d["nonce"] + d["ct"] + d["tag"]).encode("utf-8") #junta los datos del servicio
+
+    try:
+        d["firma"] = firmar_datos(privada_pem, password, datos) #firma con la clave
+    except ValueError:
+        print("Error: no se puede acceder a la clave privada")
+        return
+
+    usuarios= cargar_usuarios()
+    usuarios[usuario].setdefault("credenciales", {})[servicio] = d #crea credenciales (si no existe lo crea)
+    guardar_usuarios(usuarios) #escribe los cambios
+    print(f"Credencial de {servicio} guardada") #confirma el guardado
+
+
+def consultar_credenciales(usuario, clave_boveda, publica_pem):
+    usuarios= cargar_usuarios()
+    credenciales=usuarios[usuario].get("credenciales", {})
+    if len(credenciales)==0:
+        print("No tienes credenciales guardadas")
+
+    for servicio, d in credenciales.items():
+        print(f"\n--- {servicio} ---")
+        #verifica la firma
+        datos = (servicio + d["nonce"] + d["ct"] + d["tag"]).encode("utf-8")
+        if not verificar_firma(publica_pem, datos, d["firma"]):
+            print("RECHAZADA: firma invalida, la credencial ha sido modificada")
+            continue
+        #descifra la clave
+        texto = descifrar(clave_boveda, d) #devuelve none si falla
+        if texto is None:
+            print("RECHAZADA: integridad comprometida (tag AES-GCM incorrecto)")
+            continue
+
+        print("[AES-256-GCM] tag verificado y credencial descifrada") #todo bien
+        credencial = json.loads(texto) #conversion a json
+        print(f"Usuario: {credencial['usuario']}") #muestra el usuario
+        print(f"Contraseña: {credencial['password']}") #muestra la contraseña
 
 
 
@@ -125,7 +187,11 @@ def main():
                     print("2. Consultar credenciales")
                     print("3. Cerrar sesión")
                     op = input("Elige: ")
-                    if op == '3':
+                    if op == '1':
+                        guardar_credencial(usuario, password, clave_boveda, privada_pem)
+                    elif op == '2':
+                        consultar_credenciales(usuario, clave_boveda, publica_pem)
+                    elif op == '3':
                         break   
         elif operacion == '3':
             break
