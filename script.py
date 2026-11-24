@@ -94,7 +94,7 @@ def autenticacion():
             print("Usuario y contrasena correctos")
             salt_boveda = bytes.fromhex(usuarios[usuario]["salt_boveda"])
             clave_boveda = derivar_clave(password, salt_boveda)
-            return True, usuario, password, clave_boveda
+            return True, usuario, password, clave_boveda, usuarios[usuario]["privada_pem"], usuarios[usuario]["publica_pem"]
         else:
             print("Usuario o contrasena incorrectos")
             return False, None, None, None
@@ -107,14 +107,30 @@ def autenticacion():
 
 
 def main():
-    print("1. Registro")
-    print("2. Autenticacion")
-    operacion = input("Bienvenido, elige una opcion: ")
+
+    while True:
+        print("1. Registro")
+        print("2. Autenticacion")
+        print("3. Salir")
+        operacion = input("Bienvenido, elige una opcion: ")
+
+        if operacion == '1':
+            registro()
+        elif operacion == '2':
+            ok, usuario, password, clave_boveda, privada_pem, publica_pem = autenticacion()
+            
+            if ok is True:        
+                while True:
+                    print("1. Guardar credencial")
+                    print("2. Consultar credenciales")
+                    print("3. Cerrar sesión")
+                    op = input("Elige: ")
+                    if op == '3':
+                        break   
+        elif operacion == '3':
+            break
     
-    if operacion == '1':
-        registro()
-    elif operacion == '2':
-        autenticacion()
+    print("Gracias por usar Celerus")
 
 if __name__ == "__main__":
     main()
