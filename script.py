@@ -20,6 +20,7 @@ def registro():
 
     usuario = input("Introduce el usuario: ")
     if len(usuario) == 0 or ' ' in usuario:
+        print("Error: el usuario no puede estar vacio ni contener espacios")
         return False
 
     try:
@@ -55,8 +56,7 @@ def registro():
     salt = get_random_bytes(32)
     salt_boveda = get_random_bytes(32)
     privada_pem, publica_pem = generar_claves_firma(password)
-
-    password_hash = PBKDF2(password, salt, dkLen=32, count=600000, hmac_hash_module=SHA256)
+    password_hash = PBKDF2(password.encode("utf-8"), salt, dkLen=32, count=600000, hmac_hash_module=SHA256)
     usuarios[usuario] = {
         "salt": salt.hex(),
         "password_hash": password_hash.hex(),
@@ -82,13 +82,15 @@ def autenticacion():
         password = getpass.getpass(prompt=f'Contraseña para {usuario}: ')
 
         if usuario not in usuarios:
+            # Se hace un PBKDF2 igualmente para tardar lo mismo y no revelar si el usuario existe
+            PBKDF2(password.encode("utf-8"), get_random_bytes(32), dkLen=32, count=600000, hmac_hash_module=SHA256)
             print("Usuario o contrasena incorrectos")
             return False, None, None, None, None, None
 
         salt_guardado = bytes.fromhex(usuarios[usuario]["salt"])
         hash_guardado = bytes.fromhex(usuarios[usuario]["password_hash"])
 
-        hash_calculado = PBKDF2(password, salt_guardado, dkLen=32, count=600000, hmac_hash_module=SHA256)
+        hash_calculado = PBKDF2(password.encode("utf-8"), salt_guardado, dkLen=32, count=600000, hmac_hash_module=SHA256)
 
         if hmac.compare_digest(hash_guardado, hash_calculado):
             print("Usuario y contrasena correctos")
@@ -193,9 +195,12 @@ def main():
                         consultar_credenciales(usuario, clave_boveda, publica_pem)
                     elif op == '3':
                         break   
+                    else:
+                        print("Opcion no valida")
         elif operacion == '3':
             break
-    
+        else:
+            print("Opcion no valida")
     print("Gracias por usar Celerus")
 
 if __name__ == "__main__":

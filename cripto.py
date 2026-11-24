@@ -60,8 +60,23 @@ def verificar_firma(publica_pem, datos_bytes, firma_hex):
 
 
 if __name__ == "__main__":
+    # Pruebas de AES-256-GCM (se ejecutan solo con: python cripto.py)
     salt = get_random_bytes(16)
     k = derivar_clave("Prueba123!", salt)
     d = cifrar(k, "hola")
     print("[AES-256-GCM] cifrado:", d)
-    print("[AES-256-GCM] descifrado:", descifrar(k, d))
+    print("Prueba 1 - descifrado correcto:", descifrar(k, d))
+
+    # Prueba 2: se cambia el primer byte del texto cifrado
+    d_mal = dict(d)
+    d_mal["ct"] = ("00" if d["ct"][:2] != "00" else "11") + d["ct"][2:]
+    print("Prueba 2 - ct modificado:", descifrar(k, d_mal))        # debe dar None
+
+    # Prueba 3: se cambia el primer byte del tag
+    d_mal = dict(d)
+    d_mal["tag"] = ("00" if d["tag"][:2] != "00" else "11") + d["tag"][2:]
+    print("Prueba 3 - tag modificado:", descifrar(k, d_mal))       # debe dar None
+
+    # Prueba 4: contraseña incorrecta -> clave distinta
+    k_mala = derivar_clave("Otra123!", salt)
+    print("Prueba 4 - contraseña incorrecta:", descifrar(k_mala, d))   # debe dar None
