@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Certus">
+  <title>Certus — isotipo</title>
+  <!-- Anillo en forma de C: la cabeza de la llave -->
+  <path d="M32.24 40A13 13 0 1 1 32.24 24" fill="none" stroke="#0B1B2B" stroke-width="7" stroke-linecap="round"/>
+  <!-- Núcleo: el secreto que se protege -->
+  <circle cx="22" cy="32" r="4.2" fill="#1B9E77"/>
+  <!-- Pala y dientes de la llave -->
+  <rect x="31" y="29.5" width="27" height="5" rx="2.5" fill="#0B1B2B"/>
+  <rect x="44" y="32" width="5" height="9" rx="1.5" fill="#0B1B2B"/>
+  <rect x="51" y="32" width="5" height="6.5" rx="1.5" fill="#0B1B2B"/>
+</svg>

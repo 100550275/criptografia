@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Certus · Tus contraseñas, bajo una sola llave</title>
+  <meta name="description" content="Interfaz gráfica de Certus. Ejecuta script.py y cripto.py en el navegador con Pyodide.">
+  <link rel="icon" href="marca/isotipo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Manrope:wght@400;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+
+  <!-- ============ Pantalla de carga: arranca Python en el navegador ============ -->
+  <div class="carga" id="carga" role="status" aria-live="polite">
+    <div class="carga__caja">
+      <svg class="carga__marca" viewBox="0 0 64 64" aria-hidden="true">
+        <path class="anillo" d="M32.24 40A13 13 0 1 1 32.24 24" fill="none" stroke="#F3F1EC" stroke-width="7" stroke-linecap="round"/>
+        <circle cx="22" cy="32" r="4.2" fill="#5EE6B0"/>
+        <rect x="31" y="29.5" width="27" height="5" rx="2.5" fill="#F3F1EC"/>
+        <rect x="44" y="32" width="5" height="9" rx="1.5" fill="#F3F1EC"/>
+        <rect x="51" y="32" width="5" height="6.5" rx="1.5" fill="#F3F1EC"/>
+      </svg>
+      <p class="carga__titulo">Preparando tu bóveda</p>
+      <p class="carga__paso" id="carga-paso">Arrancando Python en el navegador…</p>
+      <div class="carga__barra"><span id="carga-barra"></span></div>
+      <div class="carga__error" id="carga-error" hidden></div>
+    </div>
+  </div>
+
+  <!-- ============ Vista 1: acceso (registro y login) ============ -->
+  <main class="acceso" id="vista-acceso" hidden>
+    <section class="acceso__marca" aria-label="Certus">
+      <img class="acceso__logo" src="marca/logo-negativo.svg" alt="Certus" width="156" height="40">
+      <div>
+        <h1 class="acceso__titular">Tus contraseñas, bajo <em>una sola llave.</em></h1>
+        <p class="acceso__bajada">Guarda las credenciales de todos tus servicios cifradas y firmadas. Solo tu contraseña maestra las abre, y Certus nunca la almacena.</p>
+      </div>
+      <ul class="pilares">
+        <li>
+          <span class="pilares__icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M17 12v3M20 12v2"/></svg></span>
+          <div><strong>PBKDF2-HMAC-SHA256 · 600.000 iteraciones</strong><span>Tu contraseña se convierte en una clave que no se guarda en ningún sitio.</span></div>
+        </li>
+        <li>
+          <span class="pilares__icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
+          <div><strong>AES-256-GCM</strong><span>Cifrado autenticado: si alguien cambia un solo byte, se detecta.</span></div>
+        </li>
+        <li>
+          <span class="pilares__icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+          <div><strong>Firma ECDSA P-256</strong><span>Cada credencial va firmada y se verifica antes de abrirla.</span></div>
+        </li>
+      </ul>
+    </section>
+
+    <section class="acceso__panel">
+      <div class="tarjeta-acceso">
+        <div class="pestanas" role="tablist" aria-label="Acceso">
+          <button class="pestana" role="tab" id="tab-entrar" aria-selected="true" aria-controls="form-entrar" type="button">Iniciar sesión</button>
+          <button class="pestana" role="tab" id="tab-registro" aria-selected="false" aria-controls="form-registro" type="button">Crear cuenta</button>
+        </div>
+
+        <!-- Login → autenticacion() -->
+        <form class="formulario" id="form-entrar" role="tabpanel" aria-labelledby="tab-entrar" novalidate>
+          <div>
+            <h2>Hola de nuevo</h2>
+            <p class="formulario__sub" style="margin-top:6px">Abre tu bóveda con tu contraseña maestra.</p>
+          </div>
+          <div class="campo">
+            <label for="entrar-usuario">Usuario</label>
+            <input id="entrar-usuario" name="usuario" autocomplete="username" required>
+          </div>
+          <div class="campo campo--con-ojo">
+            <label for="entrar-password">Contraseña maestra</label>
+            <div class="campo__caja">
+              <input id="entrar-password" name="password" type="password" autocomplete="current-password" required>
+              <button class="campo__ojo" type="button" data-ojo="entrar-password" aria-label="Mostrar contraseña"></button>
+            </div>
+          </div>
+          <div class="aviso" id="aviso-entrar" role="alert" hidden></div>
+          <button class="boton boton--bloque" type="submit">Entrar en mi bóveda</button>
+        </form>
+
+        <!-- Registro → registro() -->
+        <form class="formulario" id="form-registro" role="tabpanel" aria-labelledby="tab-registro" novalidate hidden>
+          <div>
+            <h2>Crea tu bóveda</h2>
+            <p class="formulario__sub" style="margin-top:6px">Elige bien tu contraseña maestra: no se puede recuperar.</p>
+          </div>
+          <div class="campo">
+            <label for="registro-usuario">Usuario</label>
+            <input id="registro-usuario" name="usuario" autocomplete="username" required>
+          </div>
+          <div class="campo campo--con-ojo">
+            <label for="registro-password">Contraseña maestra</label>
+            <div class="campo__caja">
+              <input id="registro-password" name="password" type="password" autocomplete="new-password" required aria-describedby="requisitos">
+              <button class="campo__ojo" type="button" data-ojo="registro-password" aria-label="Mostrar contraseña"></button>
+            </div>
+          </div>
+          <ul class="requisitos" id="requisitos" aria-label="Requisitos de la contraseña">
+            <li data-req="largo">8 caracteres o más</li>
+            <li data-req="mayus">Una mayúscula</li>
+            <li data-req="minus">Una minúscula</li>
+            <li data-req="numero">Un número</li>
+            <li data-req="simbolo">Un símbolo</li>
+          </ul>
+          <div class="aviso" id="aviso-registro" role="alert" hidden></div>
+          <button class="boton boton--bloque" type="submit">Crear cuenta</button>
+        </form>
+
+        <p class="nota-tecnica">Ejecuta <span class="mono">script.py</span> y <span class="mono">cripto.py</span> en tu navegador. Nada sale de tu equipo.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ Vista 2: bóveda (guardar y consultar credenciales) ============ -->
+  <div id="vista-boveda" hidden>
+    <header class="barra">
+      <img class="barra__logo" src="marca/logo.svg" alt="Certus" width="125" height="32">
+      <div class="barra__acciones">
+        <span class="usuario-chip"><span class="usuario-chip__avatar" id="chip-inicial" aria-hidden="true">?</span><span id="chip-nombre"></span></span>
+        <button class="boton boton--fantasma" id="btn-salir" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg>
+          <span>Cerrar sesión</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="boveda">
+      <!-- Nueva credencial → guardar_credencial() -->
+      <section class="panel panel--fijo" aria-labelledby="titulo-nueva">
+        <h2 id="titulo-nueva">Nueva credencial</h2>
+        <p class="panel__sub">Se cifra con AES-256-GCM y se firma con ECDSA antes de guardarse.</p>
+        <form class="formulario" id="form-credencial" novalidate>
+          <div class="campo">
+            <label for="cred-servicio">Servicio</label>
+            <input id="cred-servicio" name="servicio" placeholder="gmail, netflix, aula global…" autocomplete="off" required>
+          </div>
+          <div class="campo">
+            <label for="cred-usuario">Usuario en ese servicio</label>
+            <input id="cred-usuario" name="usuario" autocomplete="off">
+          </div>
+          <div class="campo campo--con-ojo">
+            <label for="cred-password">Contraseña en ese servicio</label>
+            <div class="campo__caja">
+              <input id="cred-password" name="password" type="password" autocomplete="new-password">
+              <button class="campo__ojo" type="button" data-ojo="cred-password" aria-label="Mostrar contraseña"></button>
+            </div>
+          </div>
+          <div class="aviso" id="aviso-credencial" role="alert" hidden></div>
+          <button class="boton boton--bloque" type="submit">Cifrar y guardar</button>
+        </form>
+      </section>
+
+      <!-- Lista → consultar_credenciales() -->
+      <section aria-labelledby="titulo-boveda">
+        <div class="cabecera-boveda">
+          <div>
+            <h1 id="titulo-boveda">Tu bóveda</h1>
+            <p>Cada credencial se verifica (firma y tag) cada vez que la abres.</p>
+          </div>
+          <span class="contador" id="contador">0 credenciales</span>
+        </div>
+        <div class="rejilla" id="rejilla" aria-live="polite"></div>
+        <div class="vacio" id="vacio" hidden>
+          <img src="marca/isotipo.svg" alt="" width="56" height="56">
+          <h3>Tu bóveda está vacía</h3>
+          <p>Guarda tu primera credencial con el formulario. Aparecerá aquí cifrada, firmada y verificada.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ============ Consola: salida real de los print() de Python ============ -->
+  <section class="consola" id="consola" aria-label="Registro criptográfico" hidden>
+    <button class="consola__cabeza" id="consola-cabeza" type="button" aria-expanded="false" aria-controls="consola-cuerpo">
+      <span><span class="punto" aria-hidden="true"></span>Registro criptográfico<span class="consola__detalle"> · salida de script.py y cripto.py</span></span>
+      <svg class="consola__flecha" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+    </button>
+    <div id="consola-cuerpo">
+      <div class="consola__acciones">
+        <button class="boton boton--claro" id="btn-inspector" type="button">Ver / editar usuarios.json</button>
+        <button class="boton boton--claro" id="btn-descargar" type="button">Descargar usuarios.json</button>
+        <button class="boton boton--claro" id="btn-limpiar" type="button">Limpiar registro</button>
+      </div>
+      <pre class="consola__lineas" id="consola-lineas"></pre>
+    </div>
+  </section>
+
+  <!-- ============ Inspector de usuarios.json (para las pruebas negativas) ============ -->
+  <div class="inspector" id="inspector" role="dialog" aria-modal="true" aria-labelledby="inspector-titulo" hidden>
+    <div class="inspector__caja">
+      <div>
+        <h2 id="inspector-titulo">usuarios.json</h2>
+        <p>Es el archivo que escribe <span class="mono">script.py</span>. Puedes modificarlo a mano (por ejemplo, cambiar un carácter de <span class="mono">"firma"</span> o <span class="mono">"ct"</span>) para comprobar que Certus rechaza los datos manipulados.</p>
+      </div>
+      <label class="solo-lector" for="inspector-texto">Contenido de usuarios.json</label>
+      <textarea id="inspector-texto" spellcheck="false"></textarea>
+      <div class="inspector__pie">
+        <div class="aviso aviso--error" id="aviso-inspector" role="alert" hidden style="margin-right:auto"></div>
+        <button class="boton boton--fantasma" id="inspector-cerrar" type="button">Cancelar</button>
+        <button class="boton" id="inspector-guardar" type="button">Guardar cambios</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tostada" id="tostada" role="status" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

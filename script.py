@@ -121,7 +121,7 @@ def guardar_credencial(usuario, password,clave_boveda, privada_pem):
     servicio= input("Plataforma (ej. Netflix): ").strip()
     if len(servicio)== 0:
         print("servicio no puede estar vacío")
-
+        return
     usuario_servicio= input(f"Usuario en {servicio}: ")
     password_servicio = getpass.getpass(prompt=f"Contraseña en {servicio}: ")
 
@@ -201,7 +201,7 @@ def main():
             break
         else:
             print("Opcion no valida")
-    print("Gracias por usar Celerus")
+    print("Gracias por usar Certus")
 
 if __name__ == "__main__":
     main()
