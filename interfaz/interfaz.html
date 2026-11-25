@@ -176,8 +176,16 @@
   <!-- ============ Consola: salida real de los print() de Python ============ -->
   <section class="consola" id="consola" aria-label="Registro criptográfico" hidden>
     <button class="consola__cabeza" id="consola-cabeza" type="button" aria-expanded="false" aria-controls="consola-cuerpo">
-      <span><span class="punto" aria-hidden="true"></span>Registro criptográfico<span class="consola__detalle"> · salida de script.py y cripto.py</span></span>
-      <svg class="consola__flecha" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+      <span class="consola__titulo">
+        <span class="punto" aria-hidden="true"></span>
+        <strong>Registro<span class="consola__apellido"> criptográfico</span></strong>
+        <span class="consola__detalle">Salida real de script.py y cripto.py: cifrado, firmas y verificaciones</span>
+      </span>
+      <span class="consola__abrir">
+        <span class="consola__contador" id="consola-contador" aria-label="Líneas registradas">0</span>
+        <span id="consola-accion">Ver registro</span>
+        <svg class="consola__flecha" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+      </span>
     </button>
     <div id="consola-cuerpo">
       <div class="consola__acciones">

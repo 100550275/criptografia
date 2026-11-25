@@ -141,7 +141,7 @@ button, input, textarea { font: inherit; color: inherit; }
 .acceso__marca {
   position: relative; overflow: hidden;
   display: flex; flex-direction: column; justify-content: space-between; gap: 48px;
-  padding: 44px clamp(24px, 5vw, 72px) 88px; /* 88px: deja sitio a la consola fija */
+  padding: 44px clamp(24px, 5vw, 72px) 104px; /* 104px: deja sitio a la consola fija */
   background: var(--noche); color: var(--hueso);
 }
 .acceso__marca::after { /* anillo de marca gigante, decorativo */
@@ -280,17 +280,41 @@ button, input, textarea { font: inherit; color: inherit; }
 
 /* ---------- 8. Consola criptográfica (salida real de Python) ---------- */
 .consola {
+  --alto-cabeza: 60px;
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-  background: var(--noche); color: #C9D3DD; border-top: 1px solid var(--pizarra);
-  transform: translateY(calc(100% - 44px)); transition: transform var(--t-media);
+  background: var(--noche); color: #C9D3DD;
+  border-top: 3px solid var(--menta);
+  box-shadow: 0 -10px 30px -8px rgba(11, 27, 43, .45);
+  transform: translateY(calc(100% - var(--alto-cabeza))); transition: transform var(--t-media);
 }
 .consola.abierta { transform: none; }
 .consola__cabeza {
-  width: 100%; height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; height: var(--alto-cabeza); display: flex; align-items: center; justify-content: space-between; gap: 16px;
   padding: 0 clamp(16px, 4vw, 40px); border: 0; background: transparent; cursor: pointer; color: var(--hueso);
-  font-family: var(--f-codigo); font-size: 12.5px;
+  text-align: left;
 }
-.consola__cabeza .punto { width: 8px; height: 8px; border-radius: 50%; background: var(--menta); box-shadow: 0 0 0 4px rgba(94, 230, 176, .15); display: inline-block; margin-right: 10px; }
+.consola__cabeza:hover { background: rgba(94, 230, 176, .06); }
+.consola__titulo { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.consola__titulo strong { font-family: var(--f-titulo); font-size: 16px; letter-spacing: -0.01em; white-space: nowrap; }
+.consola__detalle { font-family: var(--f-codigo); font-size: 12.5px; color: #98A6B5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.consola__cabeza .punto {
+  width: 10px; height: 10px; border-radius: 50%; background: var(--menta); flex: none;
+  box-shadow: 0 0 0 0 rgba(94, 230, 176, .6); animation: latido 2s ease-out infinite;
+}
+@keyframes latido { 70% { box-shadow: 0 0 0 9px rgba(94, 230, 176, 0); } 100% { box-shadow: 0 0 0 0 rgba(94, 230, 176, 0); } }
+.consola__abrir {
+  display: inline-flex; align-items: center; gap: 10px; flex: none;
+  padding: 8px 14px 8px 8px; border-radius: 999px;
+  background: var(--menta); color: var(--noche); font-weight: 700; font-size: 14px;
+  transition: transform var(--t-rapida);
+}
+.consola__cabeza:hover .consola__abrir { transform: translateY(-1px); }
+.consola__contador {
+  min-width: 26px; height: 24px; padding: 0 8px; border-radius: 999px; display: grid; place-items: center;
+  background: var(--noche); color: var(--menta); font-family: var(--f-codigo); font-size: 12px;
+}
+.consola.nueva .consola__abrir { animation: aviso-nuevo .6s ease-out; }
+@keyframes aviso-nuevo { 40% { transform: scale(1.08); } }
 .consola__flecha { transition: transform var(--t-media); }
 .consola.abierta .consola__flecha { transform: rotate(180deg); }
 .consola__acciones { display: flex; gap: 8px; padding: 0 clamp(16px, 4vw, 40px) 10px; flex-wrap: wrap; }
@@ -323,7 +347,7 @@ button, input, textarea { font: inherit; color: inherit; }
 
 /* ---------- 10. Notificación flotante ---------- */
 .tostada {
-  position: fixed; left: 50%; bottom: 64px; z-index: 60; transform: translate(-50%, 20px);
+  position: fixed; left: 50%; bottom: 80px; z-index: 60; transform: translate(-50%, 20px);
   padding: 10px 16px; border-radius: 999px; background: var(--noche); color: var(--hueso); font-size: 14px; font-weight: 700;
   opacity: 0; pointer-events: none; transition: opacity var(--t-rapida), transform var(--t-rapida);
 }
@@ -340,9 +364,9 @@ button, input, textarea { font: inherit; color: inherit; }
 @media (max-width: 520px) {
   .requisitos { grid-template-columns: 1fr; }
   .barra .boton span { display: none; }
-  .usuario-chip span { display: none; }
+  #chip-nombre { display: none; }
   .usuario-chip { padding-right: 5px; }
-  .consola__detalle { display: none; }
+  .consola__detalle, .consola__apellido { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }

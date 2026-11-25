@@ -85,6 +85,18 @@
     fila.append(t, txt);
     pre.append(fila);
     pre.scrollTop = pre.scrollHeight;
+    actualizarContador();
+    // Si la consola está cerrada, el botón da un pequeño salto para avisar de que hay líneas nuevas
+    const caja = $("consola");
+    if (!caja.classList.contains("abierta")) {
+      caja.classList.remove("nueva");
+      void caja.offsetWidth;
+      caja.classList.add("nueva");
+    }
+  }
+
+  function actualizarContador() {
+    $("consola-contador").textContent = $("consola-lineas").childElementCount;
   }
 
   // ---------------------------------------------------------------- puente con Python
@@ -423,8 +435,9 @@
     $("consola-cabeza").addEventListener("click", () => {
       const abierta = $("consola").classList.toggle("abierta");
       $("consola-cabeza").setAttribute("aria-expanded", abierta);
+      $("consola-accion").textContent = abierta ? "Ocultar" : "Ver registro";
     });
-    $("btn-limpiar").addEventListener("click", () => $("consola-lineas").replaceChildren());
+    $("btn-limpiar").addEventListener("click", () => { $("consola-lineas").replaceChildren(); actualizarContador(); });
     $("btn-inspector").addEventListener("click", abrirInspector);
     $("btn-descargar").addEventListener("click", descargarUsuariosJson);
     $("inspector-cerrar").addEventListener("click", () => ($("inspector").hidden = true));
