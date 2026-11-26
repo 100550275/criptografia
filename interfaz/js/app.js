@@ -9,19 +9,25 @@
    Como esas funciones piden los datos con input() y getpass(), aquí se
    sustituyen por una "cola" que entrega lo escrito en los formularios. Lo que
    Python imprime con print() se recoge y se muestra en pantalla y en la consola.
+
+   El segundo factor usa dos_factores.py: enviar_codigo() genera el código y
+   comprobar_codigo() lo verifica. La interfaz solo lee el código que Python
+   imprime en la línea [MOVIL SIMULADO] y lo dibuja en un móvil de mentira.
    ========================================================================== */
 
 (() => {
   "use strict";
 
-  const ARCHIVOS_PYTHON = ["cripto.py", "script.py"];
+  const ARCHIVOS_PYTHON = ["cripto.py", "dos_factores.py", "script.py"];
   const CARPETA_PYTHON = "../";               // los .py están en la carpeta del proyecto, un nivel por encima
   const CARPETA_DATOS = "/datos";             // aquí vive usuarios.json (persistente en el navegador)
   const ARCHIVO_USUARIOS = CARPETA_DATOS + "/usuarios.json";
 
   let py = null;          // intérprete de Python (Pyodide)
   let script = null;      // el módulo script.py importado
+  let dosFactores = null; // el módulo dos_factores.py importado
   let sesion = null;      // tupla devuelta por autenticacion()
+  let pendiente = null;   // tupla de autenticacion() a la espera del segundo factor
   let colaEntradas = [];  // respuestas para input() / getpass()
   let salida = [];        // líneas impresas por Python en la llamada actual
 
@@ -67,7 +73,7 @@
 
   // ---------------------------------------------------------------- consola
   function claseLinea(l) {
-    if (/RECHAZADA|incorrect|Error|no puede|ya existente|No hay|FALLID/i.test(l)) return "mal";
+    if (/RECHAZADA|incorrect|Error|no puede|ya existente|No hay|FALLID|caducado|denegado/i.test(l)) return "mal";
     if (/correct|exito|guardada|verificad|generada|Verificacion realizada/i.test(l)) return "ok";
     return "";
   }
@@ -103,19 +109,22 @@
   // Las llamadas a Python se ejecutan de una en una para que no se mezclen sus entradas y salidas
   let turno = Promise.resolve();
   function llamar(nombre, entradas, ...args) {
-    const ejecucion = turno.then(() => ejecutar(nombre, entradas, args));
+    return llamarEn("script", nombre, entradas, ...args);
+  }
+  function llamarEn(modulo, nombre, entradas, ...args) {
+    const ejecucion = turno.then(() => ejecutar(modulo, nombre, entradas, args));
     turno = ejecucion.catch(() => {});
     return ejecucion;
   }
 
-  /** Ejecuta una función de script.py dándole las respuestas que pedirá con input()/getpass(). */
-  async function ejecutar(nombre, entradas, args) {
-    consola(`>>> script.${nombre}()`, "cmd");
+  /** Ejecuta una función de un módulo Python dándole las respuestas que pedirá con input()/getpass(). */
+  async function ejecutar(modulo, nombre, entradas, args) {
+    consola(`>>> ${modulo}.${nombre}()`, "cmd");
     await esperarPintado();
     colaEntradas = [...entradas];
     salida = [];
     try {
-      const resultado = script[nombre](...args);
+      const resultado = (modulo === "script" ? script : dosFactores)[nombre](...args);
       return { resultado, lineas: salida.filter((l) => l.trim() !== "") };
     } catch (e) {
       const msg = String(e.message || e).trim().split("\n").pop();
@@ -163,9 +172,10 @@
 
     paso("Importando la aplicación…", 92);
     script = py.pyimport("script");
+    dosFactores = py.pyimport("dos_factores");
 
     paso("Listo", 100);
-    consola(`Python ${py.runPython("import sys; sys.version.split()[0]")} · pycryptodome ${py.pyimport("Crypto").__version__} · script.py y cripto.py cargados`, "ok");
+    consola(`Python ${py.runPython("import sys; sys.version.split()[0]")} · pycryptodome ${py.pyimport("Crypto").__version__} · script.py, cripto.py y dos_factores.py cargados`, "ok");
   }
 
   // ---------------------------------------------------------------- acceso
@@ -226,14 +236,141 @@
       aviso("aviso-entrar", lineas.join(" ") || "No se pudo iniciar sesión.", "error");
       return;
     }
-    sesion = resultado; // (ok, usuario, password, clave_boveda, privada_pem, publica_pem)
+    // Contraseña correcta: la bóveda NO se abre hasta superar el segundo factor
+    pendiente = resultado; // (ok, usuario, password, clave_boveda, privada_pem, publica_pem)
     $("form-entrar").reset();
     aviso("aviso-entrar");
+    await iniciarSegundoFactor(pendiente.get(1));
+  }
+
+  async function abrirBoveda() {
     $("chip-nombre").textContent = sesion.get(1);
     $("chip-inicial").textContent = sesion.get(1).charAt(0).toUpperCase();
     mostrar("boveda");
     $("cred-servicio").focus();
     await refrescarBoveda();
+  }
+
+  // ---------------------------------------------------------------- segundo factor
+  let cuentaAtras = null;
+
+  async function iniciarSegundoFactor(usuario) {
+    const { lineas } = await llamarEn("dos_factores", "enviar_codigo", [], usuario);
+    // Python imprime: "[MOVIL SIMULADO] Certus: tu codigo de acceso es 123456"
+    const linea = lineas.find((l) => l.startsWith("[MOVIL SIMULADO]")) || "";
+    const codigo = (linea.match(/(\d{6})\s*$/) || [])[1];
+    if (!codigo) {
+      cancelarSegundoFactor();
+      aviso("aviso-entrar", "No se pudo generar el código de verificación.", "error");
+      return;
+    }
+    $("codigo-usuario").textContent = usuario;
+    $("codigo-input").value = "";
+    aviso("aviso-codigo");
+    pasoCodigo(true);
+    mostrarMovil(codigo);
+    arrancarCuentaAtras(Number(dosFactores.VALIDEZ_SEGUNDOS) || 300);
+    $("codigo-input").focus({ preventScroll: true });
+    // En pantallas estrechas el móvil flota encima: se sube la tarjeta para que no tape el campo
+    $("form-codigo").closest(".tarjeta-acceso").scrollIntoView({ block: innerWidth <= 960 ? "start" : "center", behavior: "smooth" });
+  }
+
+  async function alVerificarCodigo(ev) {
+    ev.preventDefault();
+    const boton = ev.submitter || ev.target.querySelector("button[type=submit]");
+    const usuario = pendiente.get(1);
+    const codigo = $("codigo-input").value.trim();
+    if (!codigo) { aviso("aviso-codigo", "Escribe el código que ha llegado al móvil.", "error"); return; }
+    ocupado(boton, true);
+    const { resultado, lineas } = await llamarEn("dos_factores", "comprobar_codigo", [], usuario, codigo);
+    ocupado(boton, false);
+
+    if (resultado === true) {
+      sesion = pendiente; pendiente = null;
+      terminarSegundoFactor();
+      tostada("Verificación en dos pasos superada");
+      await abrirBoveda();
+      return;
+    }
+    const sigue = (await llamarEn("dos_factores", "hay_codigo_pendiente", [], usuario)).resultado === true;
+    if (sigue) {
+      aviso("aviso-codigo", lineas.join(" "), "error");
+      $("codigo-input").select();
+    } else {
+      // Caducado o sin intentos: se descarta la sesión y hay que volver a poner la contraseña
+      cancelarSegundoFactor();
+      aviso("aviso-entrar", lineas.join(". ") + ". Acceso denegado.", "error");
+    }
+  }
+
+  function arrancarCuentaAtras(segundos) {
+    clearInterval(cuentaAtras);
+    const fin = Date.now() + segundos * 1000;
+    const pintar = () => {
+      const quedan = Math.max(0, Math.round((fin - Date.now()) / 1000));
+      const el = $("codigo-caduca");
+      el.textContent = quedan > 0
+        ? `Caduca en ${Math.floor(quedan / 60)}:${String(quedan % 60).padStart(2, "0")} · ${dosFactores.MAX_INTENTOS} intentos como máximo`
+        : "El código ha caducado. Vuelve a iniciar sesión.";
+      el.classList.toggle("urgente", quedan <= 30);
+      if (!quedan) clearInterval(cuentaAtras);
+    };
+    pintar();
+    cuentaAtras = setInterval(pintar, 1000);
+  }
+
+  function pasoCodigo(activo) {
+    $("form-codigo").hidden = !activo;
+    $("form-entrar").hidden = activo;
+    document.querySelector(".pestanas").hidden = activo;
+  }
+
+  /** Sale del segundo factor sin abrir la bóveda (botón Volver, caducado o sin intentos). */
+  function cancelarSegundoFactor() {
+    if (pendiente) { pendiente.destroy(); pendiente = null; }
+    terminarSegundoFactor();
+    cambiarPestana("entrar");
+  }
+
+  function terminarSegundoFactor() {
+    clearInterval(cuentaAtras);
+    pasoCodigo(false);
+    $("form-codigo").reset();
+    ocultarMovil();
+  }
+
+  // ---------------------------------------------------------------- móvil simulado
+  function mostrarMovil(codigo) {
+    const movil = $("movil");
+    const ahora = new Date();
+    const hhmm = ahora.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+    $("movil-hora").textContent = hhmm;
+    $("movil-hora-mini").textContent = hhmm;
+    const fecha = ahora.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
+    $("movil-fecha").textContent = fecha.charAt(0).toUpperCase() + fecha.slice(1);
+    $("movil-codigo").textContent = codigo.slice(0, 3) + " " + codigo.slice(3);
+    $("movil-notificacion").dataset.codigo = codigo;
+    movil.classList.remove("saliendo", "vibra");
+    movil.hidden = false;
+    document.body.classList.add("con-movil");
+    // Vibra cuando "llega" la notificación (a la vez que su animación de entrada)
+    setTimeout(() => { if (!movil.hidden) movil.classList.add("vibra"); }, 900);
+  }
+
+  function ocultarMovil() {
+    const movil = $("movil");
+    document.body.classList.remove("con-movil");
+    if (movil.hidden) return;
+    movil.classList.add("saliendo");
+    setTimeout(() => { movil.hidden = true; movil.classList.remove("saliendo", "vibra"); }, 680);
+  }
+
+  // Tocar la notificación rellena el código, como el autocompletado de SMS del móvil
+  function rellenarDesdeNotificacion() {
+    const codigo = $("movil-notificacion").dataset.codigo;
+    if (!codigo || $("form-codigo").hidden) return;
+    $("codigo-input").value = codigo;
+    $("codigo-input").focus();
   }
 
   function cerrarSesion() {
@@ -418,6 +555,10 @@
     $("form-entrar").addEventListener("submit", alEntrar);
     $("form-registro").addEventListener("submit", alRegistrar);
     $("form-credencial").addEventListener("submit", alGuardarCredencial);
+    $("form-codigo").addEventListener("submit", alVerificarCodigo);
+    $("btn-codigo-volver").addEventListener("click", cancelarSegundoFactor);
+    $("movil-notificacion").addEventListener("click", rellenarDesdeNotificacion);
+    $("codigo-input").addEventListener("input", (e) => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6); });
     $("registro-password").addEventListener("input", comprobarRequisitos);
     $("btn-salir").addEventListener("click", cerrarSesion);
 
@@ -460,9 +601,9 @@
       caja.hidden = false;
       if (e.message === "FILE") {
         caja.innerHTML =
-          "<strong>Abre Certus desde un servidor local.</strong><br>El navegador no deja leer <code>script.py</code> abriendo el archivo con doble clic. " +
-          "En una terminal, dentro de la carpeta <code>criptografia</code>, ejecuta:<br><br><code>python -m http.server 8000</code><br><br>" +
-          "y abre <code>http://localhost:8000/interfaz/interfaz.html</code><br><br>Los pasos están en <code>COMO_ABRIR_LA_INTERFAZ.txt</code>.";
+          "<strong>Abre Certus con <code>Abrir Certus.bat</code>.</strong><br>El navegador no deja leer <code>script.py</code> abriendo este HTML con doble clic. " +
+          "En la carpeta <code>criptografia</code>, haz doble clic en <code>Abrir Certus.bat</code>: arranca el servidor local y abre la interfaz.<br><br>" +
+          "También puedes ejecutar <code>python -m http.server 8000</code> en esa carpeta y abrir <code>http://localhost:8000/interfaz/interfaz.html</code>";
       } else {
         caja.textContent = "No se pudo arrancar Certus: " + (e.message || e) + ". Comprueba tu conexión a internet (Pyodide se descarga la primera vez).";
       }

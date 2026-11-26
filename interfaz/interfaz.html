@@ -110,6 +110,23 @@
           <button class="boton boton--bloque" type="submit">Crear cuenta</button>
         </form>
 
+        <!-- Segundo factor → dos_factores.enviar_codigo() y dos_factores.comprobar_codigo() -->
+        <form class="formulario" id="form-codigo" aria-labelledby="titulo-codigo" novalidate hidden>
+          <div>
+            <span class="paso-etiqueta">Paso 2 de 2 · Verificación en dos pasos</span>
+            <h2 id="titulo-codigo">Revisa tu móvil</h2>
+            <p class="formulario__sub" style="margin-top:6px">Contraseña correcta. Hemos enviado un código de un solo uso al dispositivo de confianza de <strong id="codigo-usuario"></strong>.</p>
+          </div>
+          <div class="campo">
+            <label for="codigo-input">Código de verificación</label>
+            <input id="codigo-input" class="campo-codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="······" required>
+          </div>
+          <p class="codigo-caduca" id="codigo-caduca" aria-live="off">Caduca en 5:00 · 3 intentos</p>
+          <div class="aviso" id="aviso-codigo" role="alert" hidden></div>
+          <button class="boton boton--bloque" type="submit">Verificar y entrar</button>
+          <button class="boton boton--fantasma boton--bloque" id="btn-codigo-volver" type="button">Volver al inicio de sesión</button>
+        </form>
+
         <p class="nota-tecnica">Ejecuta <span class="mono">script.py</span> y <span class="mono">cripto.py</span> en tu navegador. Nada sale de tu equipo.</p>
       </div>
     </section>
@@ -213,6 +230,48 @@
       </div>
     </div>
   </div>
+
+  <!-- ============ Móvil simulado: muestra el código del segundo factor ============ -->
+  <aside class="movil" id="movil" aria-label="Móvil simulado con el código de verificación" hidden>
+    <div class="movil__burbuja" role="note">
+      <span class="movil__i" aria-hidden="true">i</span>
+      <p><strong>Simulación.</strong> El código debería llegar al móvil por SMS o correo, pero la implementación requiere plugins y contraseñas de aplicación de Google.</p>
+    </div>
+    <div class="movil__escena">
+      <div class="movil__cuerpo">
+        <div class="movil__pantalla">
+          <div class="movil__estado">
+            <span id="movil-hora-mini">9:41</span>
+            <span class="movil__iconos" aria-hidden="true">
+              <svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+              <svg viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0L8 11.5Z"/><path d="M3.4 6.8a6.5 6.5 0 0 1 9.2 0l-1.4 1.4a4.5 4.5 0 0 0-6.4 0L3.4 6.8Z"/><path d="M1 4.4a9.9 9.9 0 0 1 14 0l-1.4 1.4a7.9 7.9 0 0 0-11.2 0L1 4.4Z"/></svg>
+              <svg viewBox="0 0 27 12"><rect x=".5" y=".5" width="23" height="11" rx="3.2" fill="none" stroke="currentColor" opacity=".45"/><rect x="2.2" y="2.2" width="17" height="7.6" rx="1.8"/><path d="M25 4v4a2 2 0 0 0 0-4Z" opacity=".45"/></svg>
+            </span>
+          </div>
+          <div class="movil__reloj">
+            <span id="movil-fecha">miércoles, 26 de noviembre</span>
+            <strong id="movil-hora">9:41</strong>
+          </div>
+          <button class="noti" id="movil-notificacion" type="button" title="Tocar para rellenar el código">
+            <span class="noti__cabeza">
+              <span class="noti__app" aria-hidden="true">
+                <svg viewBox="0 0 64 64"><path d="M32.24 40A13 13 0 1 1 32.24 24" fill="none" stroke="#F3F1EC" stroke-width="7" stroke-linecap="round"/><circle cx="22" cy="32" r="4.2" fill="#5EE6B0"/><rect x="31" y="29.5" width="27" height="5" rx="2.5" fill="#F3F1EC"/><rect x="44" y="32" width="5" height="9" rx="1.5" fill="#F3F1EC"/><rect x="51" y="32" width="5" height="6.5" rx="1.5" fill="#F3F1EC"/></svg>
+              </span>
+              <span class="noti__nombre">CERTUS</span>
+              <span class="noti__cuando">ahora</span>
+            </span>
+            <span class="noti__titulo">Código de verificación</span>
+            <span class="noti__texto">Tu código de acceso es</span>
+            <span class="noti__codigo" id="movil-codigo">000 000</span>
+            <span class="noti__pie">Caduca en 5 min. No lo compartas con nadie.</span>
+          </button>
+          <span class="movil__pista" aria-hidden="true">Toca la notificación para rellenarlo</span>
+          <span class="movil__inicio" aria-hidden="true"></span>
+        </div>
+        <img class="movil__marco" src="img/iphone-marco.png" alt="" width="540" height="1110" draggable="false">
+      </div>
+    </div>
+  </aside>
 
   <div class="tostada" id="tostada" role="status" aria-live="polite"></div>
 
