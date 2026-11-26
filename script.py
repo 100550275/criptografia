@@ -7,6 +7,7 @@ import json
 from Crypto.Hash import SHA256
 import os
 import hmac
+from dos_factores import verificar_segundo_factor
 from cripto import generar_claves_firma, firmar_datos, verificar_firma, derivar_clave, cifrar, descifrar
 
 # CONSTANTES
@@ -183,7 +184,10 @@ def main():
         elif operacion == '2':
             ok, usuario, password, clave_boveda, privada_pem, publica_pem = autenticacion()
             
-            if ok is True:        
+            if ok is True and not verificar_segundo_factor(usuario):
+                print("Segundo factor incorrecto, acceso denegado")
+                ok = False
+            if ok is True:
                 while True:
                     print("1. Guardar credencial")
                     print("2. Consultar credenciales")
