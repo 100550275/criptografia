@@ -1,1 +1,2 @@
-pycryptodome==4.5.0
+pycryptodome==4.4.0
+pytest==9.2.0

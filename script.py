@@ -57,7 +57,7 @@ def registro():
     salt = get_random_bytes(32)
     salt_boveda = get_random_bytes(32)
     privada_pem, publica_pem = generar_claves_firma(password)
-    password_hash = PBKDF2(password.encode("utf-8"), salt, dkLen=32, count=600000, hmac_hash_module=SHA256)
+    password_hash = derivar_clave(password, salt)
     usuarios[usuario] = {
         "salt": salt.hex(),
         "password_hash": password_hash.hex(),
@@ -84,7 +84,7 @@ def autenticacion():
 
         if usuario not in usuarios:
             # Se hace un PBKDF2 igualmente para tardar lo mismo y no revelar si el usuario existe
-            PBKDF2(password.encode("utf-8"), get_random_bytes(32), dkLen=32, count=600000, hmac_hash_module=SHA256)
+            derivar_clave(password, get_random_bytes(32))
             print("Usuario o contrasena incorrectos")
             return False, None, None, None, None, None
 
@@ -127,7 +127,7 @@ def guardar_credencial(usuario, password,clave_boveda, privada_pem):
     password_servicio = getpass.getpass(prompt=f"Contraseña en {servicio}: ")
 
     texto = json.dumps({"usuario": usuario_servicio, "password": password_servicio})
-    d = cifrar(clave_boveda, texto) #cifra la credencial
+    d = cifrar(clave_boveda, texto, aad=servicio.encode("utf-8"))    #cifra la credencial
     print(f"[AES-256-GCM] credencial cifrada | nonce={d['nonce']} | tag (128 bits)={d['tag']}")
 
     datos = (servicio + d["nonce"] + d["ct"] + d["tag"]).encode("utf-8") #junta los datos del servicio
@@ -152,21 +152,29 @@ def consultar_credenciales(usuario, clave_boveda, publica_pem):
 
     for servicio, d in credenciales.items():
         print(f"\n--- {servicio} ---")
-        #verifica la firma
-        datos = (servicio + d["nonce"] + d["ct"] + d["tag"]).encode("utf-8")
-        if not verificar_firma(publica_pem, datos, d["firma"]):
-            print("RECHAZADA: firma invalida, la credencial ha sido modificada")
-            continue
-        #descifra la clave
-        texto = descifrar(clave_boveda, d) #devuelve none si falla
-        if texto is None:
+        try: # Gracias a try except si una entrada esta dañada el programa no se cierra
+            #verifica la firma
+            datos = (servicio + d["nonce"] + d["ct"] + d["tag"]).encode("utf-8")
+            if not verificar_firma(publica_pem, datos, d["firma"]):
+                print("RECHAZADA: firma invalida, la credencial ha sido modificada")
+                continue
+
+            #descifra la clave
+            texto = descifrar(clave_boveda, d, aad=servicio.encode("utf-8")) #devuelve none si falla
+            if texto is None:
+                print("RECHAZADA: integridad comprometida (tag AES-GCM incorrecto)")
+                continue
+
+            print("[AES-256-GCM] tag verificado y credencial descifrada") #todo bien
+            credencial = json.loads(texto) #conversion a json
+            print(f"Usuario: {credencial['usuario']}") #muestra el usuario
+            print(f"Contraseña: {credencial['password']}") #muestra la contraseña
+
+        except (KeyError, TypeError, json.JSONDecodeError):
             print("RECHAZADA: integridad comprometida (tag AES-GCM incorrecto)")
             continue
 
-        print("[AES-256-GCM] tag verificado y credencial descifrada") #todo bien
-        credencial = json.loads(texto) #conversion a json
-        print(f"Usuario: {credencial['usuario']}") #muestra el usuario
-        print(f"Contraseña: {credencial['password']}") #muestra la contraseña
+
 
 
 
