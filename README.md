@@ -7,7 +7,8 @@ servicios (usuario y contraseña de Gmail, Netflix, etc.) cifradas y firmadas.
 
 ## Requisitos
 - Python 3.10 o superior
-- pycryptodome 4.5.0
+- pycryptodome 4.4.0
+- pytest 9.2.0
 
 ## Instalación (desde un entorno limpio)
 ```bash
@@ -17,6 +18,7 @@ pip install -r requirements.txt
 ## Ejecución
 ```bash
 python script.py
+python -m pytest -v
 ```
 
 Pruebas de cifrado autenticado (AES-GCM con datos manipulados y contraseña incorrecta):
@@ -55,6 +57,7 @@ y abrir `http://localhost:8000/interfaz/interfaz.html`.
 - `interfaz/`: interfaz gráfica (`interfaz.html`, `css/`, `js/`, `marca/` con logo, patrón y guía de marca, `img/` con el marco del móvil).
 - `dos_factores.py`: segundo factor de autenticación (código de 6 dígitos, 5 minutos, 3 intentos).
 - `Abrir Certus.bat`: abre la interfaz gráfica con doble clic.
+- `test_certus.py`: 28 pruebas automáticas
 
 ## Criptografía utilizada
 | Función | Algoritmo y parámetros |

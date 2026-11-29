@@ -197,3 +197,15 @@ def test_salt_boveda_manipulado_falla_aes_gcm(monkeypatch, capsys):
     capsys.readouterr()
     script.consultar_credenciales("ana", clave, publica)
     assert "RECHAZADA: integridad comprometida" in capsys.readouterr().out
+
+
+# Cifrar dos veces el mismo texto genera nonces y textos cifrados distintos,
+# y cambiar el AAD (nombre del servicio) provoca que descifrar() devuelva None
+def test_no_repeticion_y_aad():
+    clave = cripto.derivar_clave(PASSWORD, b"s" * 32)
+    d1 = cripto.cifrar(clave, "secreto", aad=b"Netflix")
+    d2 = cripto.cifrar(clave, "secreto", aad=b"Netflix")
+    assert d1["nonce"] != d2["nonce"]
+    assert d1["ct"] != d2["ct"]
+    assert cripto.descifrar(clave, d1, aad=b"Netflix") == "secreto"
+    assert cripto.descifrar(clave, d1, aad=b"Gmail") is None

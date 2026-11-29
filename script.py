@@ -91,7 +91,7 @@ def autenticacion():
         salt_guardado = bytes.fromhex(usuarios[usuario]["salt"])
         hash_guardado = bytes.fromhex(usuarios[usuario]["password_hash"])
 
-        hash_calculado = PBKDF2(password.encode("utf-8"), salt_guardado, dkLen=32, count=600000, hmac_hash_module=SHA256)
+        hash_calculado = derivar_clave(password, salt_guardado)
 
         if hmac.compare_digest(hash_guardado, hash_calculado):
             print("Usuario y contrasena correctos")
